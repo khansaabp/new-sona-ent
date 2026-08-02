@@ -191,24 +191,30 @@ const handleAddCustomer = async (e) => {
         <StatCard label="Credit Outstanding" value={formatCurrency(totalCreditOutstanding)} tone="amber" />
       </div>
 
-      <form onSubmit={handleSearch} className="customer-search">
-      <input
-  className="input"
-  placeholder="Search by name, email, phone, or address..."
-  value={search}
-  onChange={e => setSearch(e.target.value)}
-/>
-        <button className="btn btn-primary btn-sm" type="submit">Search</button>
-        {search && (
-          <button
-            className="btn btn-ghost btn-sm"
-            type="button"
-            onClick={() => { setSearch(''); fetchCustomers(''); }}
-          >
-            Clear
-          </button>
-        )}
-      </form>
+    <form onSubmit={handleSearch} className="customer-search">
+  <input
+    className="input"
+    placeholder="Search by name, email, phone, or address..."
+    value={search}
+    onChange={e => setSearch(e.target.value)}
+  />
+  <button className="btn btn-primary btn-sm" type="submit">Search</button>
+  {search && (
+    <button
+      className="btn btn-ghost btn-sm"
+      type="button"
+      onClick={() => { setSearch(''); fetchCustomers(''); }}
+    >
+      Clear
+    </button>
+  )}
+</form>
+
+{search && customers.length > 0 && customers[0]._matchedField && customers[0]._matchedField !== 'exact' && (
+  <p className="text-muted" style={{ fontSize: 12, marginTop: -8, marginBottom: 16 }}>
+    No exact matches for "{search}" — showing closest results (typo-tolerant search)
+  </p>
+)}
 
       <div className="card" style={{ overflowX: 'auto' }}>
         {loading ? (
@@ -216,24 +222,31 @@ const handleAddCustomer = async (e) => {
         ) : customers.length === 0 ? (
           <div className="empty-state">No customers found.</div>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Orders</th>
-                <th>Total Spent</th>
-                <th>Credit Due</th>
-                <th>Last Order</th>
-                <th>Joined</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {customers.map(c => (
-                <tr key={c._id}>
-                  <td style={{ fontWeight: 600 }}>{c.name}</td>
+         <table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Email</th>
+      <th>Phone</th>
+      <th>Orders</th>
+      <th>Total Spent</th>
+      <th>Credit Due</th>
+      <th>Last Order</th>
+      <th>Joined</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {customers.map(c => (
+      <tr key={c._id}>
+        <td style={{ fontWeight: 600 }}>
+          {c.name}
+          {c._matchedField && c._matchedField !== 'exact' && (
+            <span className="tag tag-amber" style={{ marginLeft: 8, fontSize: 10 }} title={`Fuzzy match on ${c._matchedField} (${c._matchScore}% confidence)`}>
+              ~match
+            </span>
+          )}
+        </td>
                  <td className="text-muted">{c.email || '—'}</td>
                   <td className="text-muted">{c.phone || '-'}</td>
                   <td className="mono">{c.totalOrders}</td>

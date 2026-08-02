@@ -117,9 +117,97 @@ const analyzeSentiment = (text) => {
   return analyzer.getSentiment(tokens);
 };
 
+/**
+ * Fuzzy-matches a search query against a customer's searchable fields
+ * (name, email, phone, address) using Jaro-Winkler similarity, tolerating
+ * typos, missing letters, and minor misspellings.
+ */
+const fuzzyMatchCustomer = (query, customer) => {
+  const q = query.toLowerCase().trim();
+  if (!q) return { matched: false, score: 0 };
+
+  const fields = [
+    { value: customer.name || '', weight: 1.0, label: 'name' },
+    { value: customer.email || '', weight: 0.9, label: 'email' },
+    { value: customer.phone || '', weight: 0.9, label: 'phone' },
+    { value: customer.address?.street || '', weight: 0.7, label: 'street' },
+    { value: customer.address?.city || '', weight: 0.8, label: 'city' },
+    { value: customer.address?.state || '', weight: 0.6, label: 'state' },
+    { value: customer.address?.pincode || '', weight: 0.7, label: 'pincode' }
+  ];
+
+  let bestScore = 0;
+  let bestField = null;
+
+  fields.forEach(field => {
+    const fieldValue = field.value.toLowerCase();
+    if (!fieldValue) return;
+
+    // 1. Exact substring match — always wins, highest confidence
+    if (fieldValue.includes(q)) {
+      const score = 1.0 * field.weight;
+      if (score > bestScore) {
+        bestScore = score;
+        bestField = field.label;
+      }
+      return;
+    }
+
+    // 2. Whole-string fuzzy similarity (good for short queries vs short fields, e.g. names)
+    const wholeSimilarity = natural.JaroWinklerDistance(q, fieldValue);
+    if (wholeSimilarity > bestScore * (1 / field.weight)) {
+      const score = wholeSimilarity * field.weight;
+      if (score > bestScore) {
+        bestScore = score;
+        bestField = field.label;
+      }
+    }
+
+    // 3. Word-level fuzzy match (good for multi-word fields like addresses,
+    //    e.g. query "Nandeed" should match "Nanded" inside a longer address)
+    const words = fieldValue.split(/\s+/);
+    words.forEach(word => {
+      if (word.length < 3) return;
+      const wordSimilarity = natural.JaroWinklerDistance(q, word);
+      if (wordSimilarity > 0.82) {
+        const score = wordSimilarity * field.weight * 0.9; // slight discount vs whole match
+        if (score > bestScore) {
+          bestScore = score;
+          bestField = field.label;
+        }
+      }
+    });
+  });
+
+  // Threshold — below this, we consider it not a real match (avoids noisy false positives)
+  const matched = bestScore >= 0.6;
+
+  return { matched, score: Math.round(bestScore * 100), matchedField: bestField };
+};
+
+/**
+ * Ranks a list of customers against a search query using fuzzy matching,
+ * returning only matches above the confidence threshold, sorted best-first.
+ */
+const fuzzySearchCustomers = (query, customers) => {
+  return customers
+    .map(customer => ({
+      customer,
+      ...fuzzyMatchCustomer(query, customer)
+    }))
+    .filter(result => result.matched)
+    .sort((a, b) => b.score - a.score)
+    .map(result => ({
+      ...result.customer,
+      _matchScore: result.score,
+      _matchedField: result.matchedField
+    }));
+};
+
 module.exports = {
   extractStemmedTokens,
   isProductMentioned,
   extractTopKeywords,
-  analyzeSentiment
+  fuzzyMatchCustomer,
+  fuzzySearchCustomers
 };

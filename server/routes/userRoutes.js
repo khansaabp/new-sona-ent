@@ -66,24 +66,42 @@ router.post('/customers', protect, authorize('admin'), async (req, res, next) =>
 router.get('/customers', protect, authorize('admin'), async (req, res, next) => {
   try {
     const Order = require('../models/Order');
+    const nlpService = require('../utils/nlpService');
     const { keyword } = req.query;
 
-    const userQuery = { role: 'customer' };
-    if (keyword) {
-      userQuery.$or = [
-        { name: { $regex: keyword, $options: 'i' } },
-        { email: { $regex: keyword, $options: 'i' } },
-        { phone: { $regex: keyword, $options: 'i' } },
-        { 'address.street': { $regex: keyword, $options: 'i' } },
-        { 'address.city': { $regex: keyword, $options: 'i' } },
-        { 'address.state': { $regex: keyword, $options: 'i' } },
-        { 'address.pincode': { $regex: keyword, $options: 'i' } }
-      ];
+    let customers;
+
+    if (keyword && keyword.trim()) {
+      // 1. Try exact substring match first (fast, precise)
+      const exactQuery = {
+        role: 'customer',
+        $or: [
+          { name: { $regex: keyword, $options: 'i' } },
+          { email: { $regex: keyword, $options: 'i' } },
+          { phone: { $regex: keyword, $options: 'i' } },
+          { 'address.street': { $regex: keyword, $options: 'i' } },
+          { 'address.city': { $regex: keyword, $options: 'i' } },
+          { 'address.state': { $regex: keyword, $options: 'i' } },
+          { 'address.pincode': { $regex: keyword, $options: 'i' } }
+        ]
+      };
+
+      const exactMatches = await User.find(exactQuery).select('-password').sort({ createdAt: -1 });
+
+      if (exactMatches.length > 0) {
+        // Exact matches found — no need for fuzzy fallback
+        customers = exactMatches.map(c => ({ ...c.toObject(), _matchedField: 'exact' }));
+      } else {
+        // 2. No exact matches — likely a typo. Fall back to fuzzy search across all customers.
+        const allCustomers = await User.find({ role: 'customer' }).select('-password');
+        customers = nlpService.fuzzySearchCustomers(keyword, allCustomers.map(c => c.toObject()));
+      }
+    } else {
+      customers = (await User.find({ role: 'customer' }).select('-password').sort({ createdAt: -1 }))
+        .map(c => c.toObject());
     }
 
-    const customers = await User.find(userQuery).select('-password').sort({ createdAt: -1 });
-
-    // Get order stats for each customer in one aggregation
+// Get order stats for each customer in one aggregation
     const stats = await Order.aggregate([
       { $match: { orderStatus: { $ne: 'cancelled' } } },
       {
@@ -113,7 +131,7 @@ router.get('/customers', protect, authorize('admin'), async (req, res, next) => 
     const enriched = customers.map(c => {
       const s = statsMap[c._id.toString()];
       return {
-        ...c.toObject(),
+        ...c,
         totalOrders: s?.totalOrders || 0,
         totalSpent: s?.totalSpent || 0,
         creditOutstanding: s?.creditOutstanding || 0,
