@@ -61,7 +61,9 @@ const handleSaveNotes = async () => {
   </div>
 <div style={{ display: 'flex', gap: 8 }}>
   <Link to="/dashboard/customers" className="btn btn-ghost">
-    Edit customer
+      <button className="btn btn-ghost btn-sm" onClick={() => openEditCustomer(c)}>
+          Edit
+        </button>
   </Link>
   <button
     className="btn btn-ghost"
