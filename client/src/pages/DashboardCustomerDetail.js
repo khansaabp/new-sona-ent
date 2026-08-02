@@ -59,12 +59,17 @@ const handleSaveNotes = async () => {
       {!customer.isActive && <span className="tag tag-red" style={{ marginLeft: 8 }}>Inactive</span>}
     </p>
   </div>
+<div style={{ display: 'flex', gap: 8 }}>
+  <Link to="/dashboard/customers" className="btn btn-ghost">
+    Edit customer
+  </Link>
   <button
     className="btn btn-ghost"
     onClick={() => exportCustomerProfileToPDF(customer, orders, stats)}
   >
     ⬇ Download profile (PDF)
   </button>
+</div>
 </div>
 
       <div className="customer-profile card">

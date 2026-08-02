@@ -5,18 +5,29 @@ import { formatCurrency, formatDate } from '../utils/format';
 import StatCard from '../components/StatCard';
 import './DashboardCustomers.css';
 import { exportCustomersToExcel, exportCustomersToPDF } from '../utils/exportData';
-
 const emptyCustomerForm = { name: '', email: '', phone: '', password: '', street: '', city: '', state: '', pincode: '' };
+
+const toFormShape = (customer) => ({
+  name: customer.name || '',
+  email: customer.email || '',
+  phone: customer.phone || '',
+  password: '',
+  street: customer.address?.street || '',
+  city: customer.address?.city || '',
+  state: customer.address?.state || '',
+  pincode: customer.address?.pincode || ''
+});
 
 const DashboardCustomers = () => {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [form, setForm] = useState(emptyCustomerForm);
-  const [addError, setAddError] = useState('');
-  const [addSuccess, setAddSuccess] = useState('');
-  const [addLoading, setAddLoading] = useState(false);
+const [editingCustomerId, setEditingCustomerId] = useState(null);
+const [form, setForm] = useState(emptyCustomerForm);
+const [addError, setAddError] = useState('');
+const [addSuccess, setAddSuccess] = useState('');
+const [addLoading, setAddLoading] = useState(false);
 
   const fetchCustomers = useCallback(async (keyword = '') => {
     setLoading(true);
@@ -42,7 +53,36 @@ const DashboardCustomers = () => {
   setForm(f => ({ ...f, [name]: value }));
 };
 
-const handleAddCustomer = async (e) => {
+const handleDeleteCustomer = async (customerId, customerName) => {
+  if (!window.confirm(`Delete customer "${customerName}"? If they have order history, their account will be deactivated instead of fully removed.`)) {
+    return;
+  }
+  try {
+    const { data } = await api.delete(`/users/customers/${customerId}`);
+    alert(data.message);
+    fetchCustomers();
+  } catch (err) {
+    alert(err.response?.data?.message || 'Failed to delete customer');
+  }
+};
+
+const openAddCustomer = () => {
+  setForm(emptyCustomerForm);
+  setEditingCustomerId(null);
+  setShowAddForm(true);
+  setAddError('');
+  setAddSuccess('');
+};
+
+const openEditCustomer = (customer) => {
+  setForm(toFormShape(customer));
+  setEditingCustomerId(customer._id);
+  setShowAddForm(true);
+  setAddError('');
+  setAddSuccess('');
+};
+
+const handleSaveCustomer = async (e) => {
   e.preventDefault();
   setAddError('');
   setAddSuccess('');
@@ -58,32 +98,52 @@ const handleAddCustomer = async (e) => {
 
   setAddLoading(true);
   try {
-    const payload = {
-      name: form.name,
-      email: form.email,
-      phone: form.phone,
-      password: form.password || undefined,
-      address: {
-        street: form.street,
-        city: form.city,
-        state: form.state,
-        pincode: form.pincode
-      }
+    const address = {
+      street: form.street,
+      city: form.city,
+      state: form.state,
+      pincode: form.pincode
     };
-    const { data } = await api.post('/users/customers', payload);
-    setAddSuccess(
-      data.temporaryPassword
-        ? `Customer created. Temporary password: ${data.temporaryPassword}`
-        : 'Customer created successfully'
-    );
-    setForm(emptyCustomerForm);
-    fetchCustomers();
-    setTimeout(() => {
-      setShowAddForm(false);
-      setAddSuccess('');
-    }, 3000);
+
+    if (editingCustomerId) {
+      // Edit existing customer
+      await api.put(`/users/customers/${editingCustomerId}`, {
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        address
+      });
+      setAddSuccess('Customer updated successfully');
+      fetchCustomers();
+      setTimeout(() => {
+        setShowAddForm(false);
+        setAddSuccess('');
+        setEditingCustomerId(null);
+      }, 1500);
+    } else {
+      // Create new customer
+      const payload = {
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        password: form.password || undefined,
+        address
+      };
+      const { data } = await api.post('/users/customers', payload);
+      setAddSuccess(
+        data.temporaryPassword
+          ? `Customer created. Temporary password: ${data.temporaryPassword}`
+          : 'Customer created successfully'
+      );
+      setForm(emptyCustomerForm);
+      fetchCustomers();
+      setTimeout(() => {
+        setShowAddForm(false);
+        setAddSuccess('');
+      }, 3000);
+    }
   } catch (err) {
-    setAddError(err.response?.data?.message || 'Failed to create customer');
+    setAddError(err.response?.data?.message || `Failed to ${editingCustomerId ? 'update' : 'create'} customer`);
   } finally {
     setAddLoading(false);
   }
@@ -116,18 +176,18 @@ const handleAddCustomer = async (e) => {
       ⬇ Export PDF
     </button>
     <Link to="/dashboard/billing" className="btn btn-amber">+ New sale (bill customer)</Link>
-    <button className="btn btn-primary" onClick={() => { setShowAddForm(v => !v); setAddError(''); setAddSuccess(''); }}>
-      + Add customer
-    </button>
+  <button className="btn btn-primary" onClick={openAddCustomer}>
+    + Add customer
+  </button>
   </div>
 </div>
 
 {showAddForm && (
   <div className="card product-form">
-    <h2>Add new customer</h2>
+    <h2>{editingCustomerId ? 'Edit customer' : 'Add new customer'}</h2>
     {addError && <div className="error-banner">{addError}</div>}
     {addSuccess && <div className="success-banner">{addSuccess}</div>}
-    <form onSubmit={handleAddCustomer}>
+    <form onSubmit={handleSaveCustomer}>
       <div className="field-grid">
         <div className="field">
           <label className="label">Full name</label>
@@ -154,10 +214,12 @@ const handleAddCustomer = async (e) => {
     onChange={handleChange}
   />
 </div>
-        <div className="field">
-          <label className="label">Password (optional)</label>
-          <input className="input" type="text" name="password" placeholder="Leave blank to auto-generate" value={form.password} onChange={handleChange} />
-        </div>
+      {!editingCustomerId && (
+  <div className="field">
+    <label className="label">Password (optional)</label>
+    <input className="input" type="text" name="password" placeholder="Leave blank to auto-generate" value={form.password} onChange={handleChange} />
+  </div>
+)}
         <div className="field">
           <label className="label">Street</label>
           <input className="input" name="street" value={form.street} onChange={handleChange} />
@@ -175,12 +237,20 @@ const handleAddCustomer = async (e) => {
           <input className="input" name="pincode" value={form.pincode} onChange={handleChange} />
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 12 }}>
-        <button className="btn btn-primary" type="submit" disabled={addLoading}>
-          {addLoading ? 'Creating...' : 'Create customer'}
-        </button>
-        <button className="btn btn-ghost" type="button" onClick={() => setShowAddForm(false)}>Cancel</button>
-      </div>
+     <div style={{ display: 'flex', gap: 12 }}>
+  <button className="btn btn-primary" type="submit" disabled={addLoading}>
+    {addLoading
+      ? (editingCustomerId ? 'Saving...' : 'Creating...')
+      : (editingCustomerId ? 'Save changes' : 'Create customer')}
+  </button>
+  <button
+    className="btn btn-ghost"
+    type="button"
+    onClick={() => { setShowAddForm(false); setEditingCustomerId(null); }}
+  >
+    Cancel
+  </button>
+</div>
     </form>
   </div>
 )}
@@ -237,33 +307,40 @@ const handleAddCustomer = async (e) => {
     </tr>
   </thead>
   <tbody>
-    {customers.map(c => (
-      <tr key={c._id}>
-        <td style={{ fontWeight: 600 }}>
-          {c.name}
-          {c._matchedField && c._matchedField !== 'exact' && (
-            <span className="tag tag-amber" style={{ marginLeft: 8, fontSize: 10 }} title={`Fuzzy match on ${c._matchedField} (${c._matchScore}% confidence)`}>
-              ~match
-            </span>
-          )}
-        </td>
-                 <td className="text-muted">{c.email || '—'}</td>
-                  <td className="text-muted">{c.phone || '-'}</td>
-                  <td className="mono">{c.totalOrders}</td>
-                  <td className="mono">{formatCurrency(c.totalSpent)}</td>
-                  <td className="mono" style={{ color: c.creditOutstanding > 0 ? 'var(--accent-amber)' : undefined }}>
-                    {formatCurrency(c.creditOutstanding)}
-                  </td>
-                  <td className="text-muted">{c.lastOrderDate ? formatDate(c.lastOrderDate) : '-'}</td>
-                  <td className="text-muted">{formatDate(c.createdAt)}</td>
-                  <td>
-                    <Link to={`/dashboard/customers/${c._id}`} className="btn btn-ghost btn-sm">
-                      View
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+  {customers.map(c => (
+    <tr key={c._id}>
+      <td style={{ fontWeight: 600 }}>
+        {c.name}
+        {!c.isActive && <span className="tag tag-red" style={{ marginLeft: 8, fontSize: 10 }}>Inactive</span>}
+        {c._matchedField && c._matchedField !== 'exact' && (
+          <span className="tag tag-amber" style={{ marginLeft: 8, fontSize: 10 }} title={`Fuzzy match on ${c._matchedField} (${c._matchScore}% confidence)`}>
+            ~match
+          </span>
+        )}
+      </td>
+      <td className="text-muted">{c.email || '—'}</td>
+      <td className="text-muted">{c.phone || '-'}</td>
+      <td className="mono">{c.totalOrders}</td>
+      <td className="mono">{formatCurrency(c.totalSpent)}</td>
+      <td className="mono" style={{ color: c.creditOutstanding > 0 ? 'var(--accent-amber)' : undefined }}>
+        {formatCurrency(c.creditOutstanding)}
+      </td>
+      <td className="text-muted">{c.lastOrderDate ? formatDate(c.lastOrderDate) : '-'}</td>
+      <td className="text-muted">{formatDate(c.createdAt)}</td>
+      <td style={{ display: 'flex', gap: 6 }}>
+        <Link to={`/dashboard/customers/${c._id}`} className="btn btn-ghost btn-sm">
+          View
+        </Link>
+        <button className="btn btn-ghost btn-sm" onClick={() => openEditCustomer(c)}>
+          Edit
+        </button>
+        <button className="btn btn-danger btn-sm" onClick={() => handleDeleteCustomer(c._id, c.name)}>
+          Delete
+        </button>
+      </td>
+    </tr>
+  ))}
+</tbody>
           </table>
         )}
       </div>

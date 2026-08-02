@@ -63,6 +63,105 @@ router.post('/customers', protect, authorize('admin'), async (req, res, next) =>
   }
 });
 
+// @desc Admin edits full customer profile
+// @route PUT /api/users/customers/:id
+router.put('/customers/:id', protect, authorize('admin'), async (req, res, next) => {
+  try {
+    const { name, email, phone, address, isActive } = req.body;
+
+    const customer = await User.findOne({ _id: req.params.id, role: 'customer' });
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found' });
+    }
+
+    if (name !== undefined) {
+      if (!name.trim()) {
+        return res.status(400).json({ message: 'Name cannot be empty' });
+      }
+      customer.name = name.trim();
+    }
+
+    // Handle email change with duplicate check (email is optional)
+    if (email !== undefined) {
+      const trimmedEmail = email && email.trim() ? email.toLowerCase().trim() : undefined;
+
+      if (trimmedEmail && trimmedEmail !== customer.email) {
+        const existing = await User.findOne({ email: trimmedEmail, _id: { $ne: customer._id } });
+        if (existing) {
+          return res.status(400).json({ message: 'A user with this email already exists' });
+        }
+      }
+      customer.email = trimmedEmail;
+    }
+
+    // Handle phone change with duplicate check (phone is unique+sparse)
+    if (phone !== undefined) {
+      const trimmedPhone = phone && phone.trim() ? phone.trim() : undefined;
+
+      if (trimmedPhone && trimmedPhone !== customer.phone) {
+        const existing = await User.findOne({ phone: trimmedPhone, _id: { $ne: customer._id } });
+        if (existing) {
+          return res.status(400).json({ message: 'A user with this phone number already exists' });
+        }
+      }
+      customer.phone = trimmedPhone;
+    }
+
+    // Must retain at least one contact method
+    if (!customer.email && !customer.phone) {
+      return res.status(400).json({ message: 'Customer must have either an email or a phone number' });
+    }
+
+    if (address !== undefined) {
+      customer.address = { ...customer.address, ...address };
+    }
+
+    if (typeof isActive === 'boolean') {
+      customer.isActive = isActive;
+    }
+
+    const updated = await customer.save();
+    res.json(updated.toSafeObject());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// @desc Admin deletes a customer (soft delete — deactivates, preserves order history)
+// @route DELETE /api/users/customers/:id
+router.delete('/customers/:id', protect, authorize('admin'), async (req, res, next) => {
+  try {
+    const Order = require('../models/Order');
+
+    const customer = await User.findOne({ _id: req.params.id, role: 'customer' });
+    if (!customer) {
+      return res.status(404).json({ message: 'Customer not found' });
+    }
+
+    const orderCount = await Order.countDocuments({ customer: customer._id, isDeleted: { $ne: true } });
+
+    if (orderCount > 0) {
+      // Customer has order/invoice history — soft delete only, to preserve financial records
+      customer.isActive = false;
+      customer.email = customer.email ? `deleted_${Date.now()}_${customer.email}` : undefined;
+      customer.phone = customer.phone ? `deleted_${Date.now()}_${customer.phone}` : undefined;
+      customer.adminNotes = `${customer.adminNotes ? customer.adminNotes + '\n\n' : ''}[Deleted on ${new Date().toLocaleString('en-IN')} by admin]`;
+      await customer.save();
+
+      return res.json({
+        message: `Customer deactivated. ${orderCount} order(s) on record were preserved for accounting purposes.`,
+        softDeleted: true
+      });
+    }
+
+    // No orders at all — safe to fully remove
+    await customer.deleteOne();
+    res.json({ message: 'Customer permanently deleted (no order history existed)', softDeleted: false });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/customers', protect, authorize('admin'), async (req, res, next) => {
   try {
     const Order = require('../models/Order');
