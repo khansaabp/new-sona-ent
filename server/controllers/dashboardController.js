@@ -303,6 +303,9 @@ res.json({
       totalCustomersWithAddress: geoAgg.reduce((sum, g) => sum + g.count, 0)
     });
   } catch (err) {
+     console.error('=== getCustomerInsights ERROR ===');
+    console.error(err.message);
+    console.error(err.stack);
     next(err);
   }
 };
