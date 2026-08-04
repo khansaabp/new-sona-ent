@@ -163,7 +163,11 @@ const Home = () => {
       </section>
 <section className="page-container promo-video-section">
   <h2 className="section-title">Featured</h2>
- <PromoVideo url={promoVideo.url} title={promoVideo.title} />
+  <div className="promo-video-grid">
+    {promoVideos.map((video, index) => (
+      <PromoVideo key={index} url={video.url} title={video.title} />
+    ))}
+  </div>
 </section>
 
 <section className="page-container">

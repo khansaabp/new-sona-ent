@@ -204,16 +204,27 @@
   padding-top: 8px;
 }
 
+.promo-video-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
 .promo-video {
   position: relative;
   width: 100%;
-  max-width: 900px;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   background: var(--bg-panel);
   box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 800px) {
+  .promo-video-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .promo-video__player {
