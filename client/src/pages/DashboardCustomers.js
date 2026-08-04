@@ -4,7 +4,12 @@ import api from '../utils/api';
 import { formatCurrency, formatDate } from '../utils/format';
 import StatCard from '../components/StatCard';
 import './DashboardCustomers.css';
-import { exportCustomersToExcel, exportCustomersToPDF } from '../utils/exportData';
+import {
+  exportCustomersToExcel,
+  exportCustomersToExcelGrouped,
+  exportCustomersToPDF,
+  exportCustomersToPDFGrouped
+} from '../utils/exportData';
 const emptyCustomerForm = { name: '', email: '', phone: '', password: '', street: '', city: '', state: '', pincode: '' };
 
 const toFormShape = (customer) => ({
@@ -24,6 +29,7 @@ const DashboardCustomers = () => {
 const [search, setSearch] = useState('');
 const [sortBy, setSortBy] = useState('newest');
 const [showExportModal, setShowExportModal] = useState(false);
+const [exportMode, setExportMode] = useState('date_range'); // date_range | alphabetical | serial | city | street
 const [exportFrom, setExportFrom] = useState('');
 const [exportTo, setExportTo] = useState('');
 const [exportFormat, setExportFormat] = useState('excel');
@@ -75,14 +81,35 @@ const handleConfirmExport = () => {
   const filtered = getFilteredCustomersForExport();
 
   if (filtered.length === 0) {
-    alert('No customers found in the selected date range.');
+    alert('No customers found matching the selected criteria.');
     return;
   }
 
-  if (exportFormat === 'excel') {
-    exportCustomersToExcel(filtered);
+  let sorted = [...filtered];
+
+  if (exportMode === 'alphabetical') {
+    sorted.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (exportMode === 'serial') {
+    // Keep current list order (as-is, typically newest-first or whatever sort is active on screen)
+  }
+  // date_range mode keeps default order too; city/street modes handle their own grouping+sorting internally
+
+  if (exportMode === 'city') {
+    exportFormat === 'excel'
+      ? exportCustomersToExcelGrouped(sorted, 'city')
+      : exportCustomersToPDFGrouped(sorted, 'city');
+  } else if (exportMode === 'street') {
+    exportFormat === 'excel'
+      ? exportCustomersToExcelGrouped(sorted, 'street')
+      : exportCustomersToPDFGrouped(sorted, 'street');
   } else {
-    exportCustomersToPDF(filtered);
+    const title =
+      exportMode === 'alphabetical' ? 'Customer Directory — Alphabetical (A–Z)' :
+      exportMode === 'serial' ? 'Customer Directory — Serial Order' :
+      'Customer Directory Report';
+    exportFormat === 'excel'
+      ? exportCustomersToExcel(sorted)
+      : exportCustomersToPDF(sorted, 'New Sona Enterprises', title);
   }
 
   setShowExportModal(false);
@@ -220,29 +247,63 @@ const handleSaveCustomer = async (e) => {
     <div className="export-modal card" onClick={e => e.stopPropagation()}>
       <h3>Export Customers</h3>
       <p className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
-        Choose a date range based on when customers joined. Leave blank to export all {customers.length} currently listed customers.
+        Choose how you'd like to organize the export.
       </p>
 
-      <div className="field-grid">
-        <div className="field">
-          <label className="label">From date</label>
-          <input
-            type="date"
-            className="input"
-            value={exportFrom}
-            onChange={e => setExportFrom(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label className="label">To date</label>
-          <input
-            type="date"
-            className="input"
-            value={exportTo}
-            onChange={e => setExportTo(e.target.value)}
-          />
+      <div className="field">
+        <label className="label">Export by</label>
+        <div className="export-mode-grid">
+          <label className={`radio-card ${exportMode === 'date_range' ? 'radio-card--active' : ''}`}>
+            <input type="radio" checked={exportMode === 'date_range'} onChange={() => setExportMode('date_range')} />
+            <div className="radio-card__title">Date range</div>
+          </label>
+          <label className={`radio-card ${exportMode === 'alphabetical' ? 'radio-card--active' : ''}`}>
+            <input type="radio" checked={exportMode === 'alphabetical'} onChange={() => setExportMode('alphabetical')} />
+            <div className="radio-card__title">Alphabetical (A–Z)</div>
+          </label>
+          <label className={`radio-card ${exportMode === 'serial' ? 'radio-card--active' : ''}`}>
+            <input type="radio" checked={exportMode === 'serial'} onChange={() => setExportMode('serial')} />
+            <div className="radio-card__title">Serial number order</div>
+          </label>
+          <label className={`radio-card ${exportMode === 'city' ? 'radio-card--active' : ''}`}>
+            <input type="radio" checked={exportMode === 'city'} onChange={() => setExportMode('city')} />
+            <div className="radio-card__title">Grouped by city</div>
+          </label>
+          <label className={`radio-card ${exportMode === 'street' ? 'radio-card--active' : ''}`}>
+            <input type="radio" checked={exportMode === 'street'} onChange={() => setExportMode('street')} />
+            <div className="radio-card__title">Grouped by street</div>
+          </label>
         </div>
       </div>
+
+      {exportMode === 'date_range' && (
+        <div className="field-grid">
+          <div className="field">
+            <label className="label">From date</label>
+            <input
+              type="date"
+              className="input"
+              value={exportFrom}
+              onChange={e => setExportFrom(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label className="label">To date</label>
+            <input
+              type="date"
+              className="input"
+              value={exportTo}
+              onChange={e => setExportTo(e.target.value)}
+            />
+          </div>
+        </div>
+      )}
+
+      {(exportMode === 'city' || exportMode === 'street') && (
+        <p className="text-muted" style={{ fontSize: 12, marginBottom: 12 }}>
+          Customers will be grouped into sections by {exportMode}, each section sorted alphabetically by name.
+        </p>
+      )}
 
       <div className="field">
         <label className="label">Format</label>

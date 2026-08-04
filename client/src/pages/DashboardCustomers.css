@@ -148,3 +148,15 @@
 .radio-card__title {
   font-weight: 600;
 }
+.export-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 500px) {
+  .export-mode-grid {
+    grid-template-columns: 1fr;
+  }
+}
