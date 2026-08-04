@@ -166,14 +166,37 @@ router.get('/customers', protect, authorize('admin'), async (req, res, next) => 
   try {
     const Order = require('../models/Order');
     const nlpService = require('../utils/nlpService');
-    const { keyword } = req.query;
+    const { keyword, sort, dateFrom, dateTo } = req.query;
 
-    let customers;
+    // Build sort option
+    let sortOption = { createdAt: -1 }; // default: newest first
+    if (sort === 'name_asc') sortOption = { name: 1 };
+    if (sort === 'name_desc') sortOption = { name: -1 };
+    if (sort === 'street_asc') sortOption = { 'address.street': 1 };
+    if (sort === 'street_desc') sortOption = { 'address.street': -1 };
+    if (sort === 'oldest') sortOption = { createdAt: 1 };
+    if (sort === 'newest') sortOption = { createdAt: -1 };
+
+    // Build date range filter for "joined on" date
+    const dateFilter = {};
+    if (dateFrom) dateFilter.$gte = new Date(dateFrom);
+    if (dateTo) {
+      const endDate = new Date(dateTo);
+      endDate.setHours(23, 59, 59, 999);
+      dateFilter.$lte = endDate;
+    }
+
+   let customers;
+
+    const baseFilter = { role: 'customer' };
+    if (Object.keys(dateFilter).length > 0) {
+      baseFilter.createdAt = dateFilter;
+    }
 
     if (keyword && keyword.trim()) {
       // 1. Try exact substring match first (fast, precise)
       const exactQuery = {
-        role: 'customer',
+        ...baseFilter,
         $or: [
           { name: { $regex: keyword, $options: 'i' } },
           { email: { $regex: keyword, $options: 'i' } },
@@ -185,18 +208,18 @@ router.get('/customers', protect, authorize('admin'), async (req, res, next) => 
         ]
       };
 
-      const exactMatches = await User.find(exactQuery).select('-password').sort({ createdAt: -1 });
+      const exactMatches = await User.find(exactQuery).select('-password').sort(sortOption);
 
       if (exactMatches.length > 0) {
         // Exact matches found — no need for fuzzy fallback
         customers = exactMatches.map(c => ({ ...c.toObject(), _matchedField: 'exact' }));
       } else {
         // 2. No exact matches — likely a typo. Fall back to fuzzy search across all customers.
-        const allCustomers = await User.find({ role: 'customer' }).select('-password');
+        const allCustomers = await User.find(baseFilter).select('-password');
         customers = nlpService.fuzzySearchCustomers(keyword, allCustomers.map(c => c.toObject()));
       }
     } else {
-      customers = (await User.find({ role: 'customer' }).select('-password').sort({ createdAt: -1 }))
+      customers = (await User.find(baseFilter).select('-password').sort(sortOption))
         .map(c => c.toObject());
     }
 

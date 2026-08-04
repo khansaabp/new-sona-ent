@@ -21,7 +21,12 @@ const toFormShape = (customer) => ({
 const DashboardCustomers = () => {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+const [search, setSearch] = useState('');
+const [sortBy, setSortBy] = useState('newest');
+const [showExportModal, setShowExportModal] = useState(false);
+const [exportFrom, setExportFrom] = useState('');
+const [exportTo, setExportTo] = useState('');
+const [exportFormat, setExportFormat] = useState('excel');
   const [showAddForm, setShowAddForm] = useState(false);
 const [editingCustomerId, setEditingCustomerId] = useState(null);
 const [form, setForm] = useState(emptyCustomerForm);
@@ -29,25 +34,61 @@ const [addError, setAddError] = useState('');
 const [addSuccess, setAddSuccess] = useState('');
 const [addLoading, setAddLoading] = useState(false);
 
-  const fetchCustomers = useCallback(async (keyword = '') => {
-    setLoading(true);
-    try {
-      const params = keyword ? `?keyword=${encodeURIComponent(keyword)}` : '';
-      const { data } = await api.get(`/users/customers${params}`);
-      setCustomers(data);
-    } finally {
-      setLoading(false);
+ const fetchCustomers = useCallback(async (keyword = '', sort = 'newest') => {
+  setLoading(true);
+  try {
+    const params = new URLSearchParams();
+    if (keyword) params.set('keyword', keyword);
+    if (sort) params.set('sort', sort);
+    const { data } = await api.get(`/users/customers?${params.toString()}`);
+    setCustomers(data);
+  } finally {
+    setLoading(false);
+  }
+}, []);
+
+useEffect(() => {
+  fetchCustomers(search, sortBy);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [sortBy]);
+
+ const handleSearch = (e) => {
+  e.preventDefault();
+  fetchCustomers(search, sortBy);
+};
+const getFilteredCustomersForExport = () => {
+  if (!exportFrom && !exportTo) return customers;
+
+  return customers.filter(c => {
+    const joinDate = new Date(c.createdAt);
+    if (exportFrom && joinDate < new Date(exportFrom)) return false;
+    if (exportTo) {
+      const endDate = new Date(exportTo);
+      endDate.setHours(23, 59, 59, 999);
+      if (joinDate > endDate) return false;
     }
-  }, []);
+    return true;
+  });
+};
 
-  useEffect(() => {
-    fetchCustomers();
-  }, [fetchCustomers]);
+const handleConfirmExport = () => {
+  const filtered = getFilteredCustomersForExport();
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    fetchCustomers(search);
-  };
+  if (filtered.length === 0) {
+    alert('No customers found in the selected date range.');
+    return;
+  }
+
+  if (exportFormat === 'excel') {
+    exportCustomersToExcel(filtered);
+  } else {
+    exportCustomersToPDF(filtered);
+  }
+
+  setShowExportModal(false);
+  setExportFrom('');
+  setExportTo('');
+};
   const handleChange = (e) => {
   const { name, value } = e.target;
   setForm(f => ({ ...f, [name]: value }));
@@ -160,26 +201,78 @@ const handleSaveCustomer = async (e) => {
     <h1>Customers</h1>
     <p className="text-muted">{totalCustomers} registered customers</p>
   </div>
-  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-    <button
-      className="btn btn-ghost"
-      onClick={() => exportCustomersToExcel(customers)}
-      disabled={customers.length === 0}
-    >
-      ⬇ Export Excel
-    </button>
-    <button
-      className="btn btn-ghost"
-      onClick={() => exportCustomersToPDF(customers)}
-      disabled={customers.length === 0}
-    >
-      ⬇ Export PDF
-    </button>
-    <Link to="/dashboard/billing" className="btn btn-amber">+ New sale (bill customer)</Link>
+<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+  <button
+    className="btn btn-ghost"
+    onClick={() => setShowExportModal(true)}
+    disabled={customers.length === 0}
+  >
+    ⬇ Export
+  </button>
+  <Link to="/dashboard/billing" className="btn btn-amber">+ New sale (bill customer)</Link>
   <button className="btn btn-primary" onClick={openAddCustomer}>
     + Add customer
   </button>
+</div>
+
+{showExportModal && (
+  <div className="export-modal-overlay" onClick={() => setShowExportModal(false)}>
+    <div className="export-modal card" onClick={e => e.stopPropagation()}>
+      <h3>Export Customers</h3>
+      <p className="text-muted" style={{ fontSize: 13, marginBottom: 16 }}>
+        Choose a date range based on when customers joined. Leave blank to export all {customers.length} currently listed customers.
+      </p>
+
+      <div className="field-grid">
+        <div className="field">
+          <label className="label">From date</label>
+          <input
+            type="date"
+            className="input"
+            value={exportFrom}
+            onChange={e => setExportFrom(e.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label className="label">To date</label>
+          <input
+            type="date"
+            className="input"
+            value={exportTo}
+            onChange={e => setExportTo(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="field">
+        <label className="label">Format</label>
+        <div className="radio-grid radio-grid--2col">
+          <label className={`radio-card ${exportFormat === 'excel' ? 'radio-card--active' : ''}`}>
+            <input type="radio" checked={exportFormat === 'excel'} onChange={() => setExportFormat('excel')} />
+            <div className="radio-card__title">Excel (.xlsx)</div>
+          </label>
+          <label className={`radio-card ${exportFormat === 'pdf' ? 'radio-card--active' : ''}`}>
+            <input type="radio" checked={exportFormat === 'pdf'} onChange={() => setExportFormat('pdf')} />
+            <div className="radio-card__title">PDF</div>
+          </label>
+        </div>
+      </div>
+
+      <p className="text-muted mono" style={{ fontSize: 12, marginTop: 12 }}>
+        {getFilteredCustomersForExport().length} customer(s) will be exported
+      </p>
+
+      <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+        <button className="btn btn-primary" onClick={handleConfirmExport}>
+          Download
+        </button>
+        <button className="btn btn-ghost" onClick={() => setShowExportModal(false)}>
+          Cancel
+        </button>
+      </div>
+    </div>
   </div>
+)}
 </div>
 
 {showAddForm && (
@@ -260,8 +353,7 @@ const handleSaveCustomer = async (e) => {
         <StatCard label="Total Revenue from Customers" value={formatCurrency(totalRevenue)} tone="green" />
         <StatCard label="Credit Outstanding" value={formatCurrency(totalCreditOutstanding)} tone="amber" />
       </div>
-
-    <form onSubmit={handleSearch} className="customer-search">
+<form onSubmit={handleSearch} className="customer-search">
   <input
     className="input"
     placeholder="Search by name, email, phone, or address..."
@@ -273,11 +365,19 @@ const handleSaveCustomer = async (e) => {
     <button
       className="btn btn-ghost btn-sm"
       type="button"
-      onClick={() => { setSearch(''); fetchCustomers(''); }}
+      onClick={() => { setSearch(''); fetchCustomers('', sortBy); }}
     >
       Clear
     </button>
   )}
+  <select className="select customer-sort-select" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+    <option value="newest">Newest first</option>
+    <option value="oldest">Oldest first</option>
+    <option value="name_asc">Name (A–Z)</option>
+    <option value="name_desc">Name (Z–A)</option>
+    <option value="street_asc">Street (A–Z)</option>
+    <option value="street_desc">Street (Z–A)</option>
+  </select>
 </form>
 
 {search && customers.length > 0 && customers[0]._matchedField && customers[0]._matchedField !== 'exact' && (

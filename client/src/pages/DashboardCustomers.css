@@ -82,3 +82,69 @@
   line-height: 1.6;
   white-space: pre-wrap;
 }
+.customer-sort-select {
+  max-width: 180px;
+}
+.export-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.export-modal {
+  max-width: 440px;
+  width: 100%;
+  padding: 24px;
+}
+
+.export-modal h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.export-modal .field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.radio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.radio-grid--2col {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.radio-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 13px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.radio-card input {
+  accent-color: var(--accent-cyan);
+}
+
+.radio-card--active {
+  border-color: var(--accent-cyan);
+  background: var(--accent-cyan-dim);
+}
+
+.radio-card__title {
+  font-weight: 600;
+}
