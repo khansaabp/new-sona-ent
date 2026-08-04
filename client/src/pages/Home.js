@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import ProductCard from '../components/ProductCard';
 import './Home.css';
+import { promoVideo } from '../config/homeConfig';
 
 const categories = [
   { name: 'Refrigerators', glyph: '▣' },
@@ -82,6 +83,55 @@ const Carousel = () => {
     </div>
   );
 };
+const PromoVideo = ({ url, title }) => {
+  // Detect video source type from URL
+  const getEmbedUrl = (videoUrl) => {
+    if (!videoUrl) return null;
+
+    // YouTube
+    const youtubeMatch = videoUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/);
+    if (youtubeMatch) {
+      return { type: 'iframe', src: `https://www.youtube.com/embed/${youtubeMatch[1]}` };
+    }
+
+    // Vimeo
+    const vimeoMatch = videoUrl.match(/vimeo\.com\/(\d+)/);
+    if (vimeoMatch) {
+      return { type: 'iframe', src: `https://player.vimeo.com/video/${vimeoMatch[1]}` };
+    }
+
+    // Direct video file (.mp4, .webm, .ogg)
+    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl)) {
+      return { type: 'file', src: videoUrl };
+    }
+
+    // Fallback — try as a direct iframe embed (e.g. already-formatted embed URL)
+    return { type: 'iframe', src: videoUrl };
+  };
+
+  const embed = getEmbedUrl(url);
+  if (!embed) return null;
+
+  return (
+    <div className="promo-video">
+      {embed.type === 'file' ? (
+        <video className="promo-video__player" controls playsInline preload="metadata">
+          <source src={embed.src} />
+          Your browser does not support the video tag.
+        </video>
+      ) : (
+        <iframe
+          className="promo-video__player"
+          src={embed.src}
+          title={title || 'Promotional video'}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          frameBorder="0"
+        />
+      )}
+    </div>
+  );
+};
 const Home = () => {
   const [featured, setFeatured] = useState([]);
 
@@ -111,9 +161,13 @@ const Home = () => {
     <Carousel />
         </div>
       </section>
+<section className="page-container promo-video-section">
+  <h2 className="section-title">Featured</h2>
+ <PromoVideo url={promoVideo.url} title={promoVideo.title} />
+</section>
 
-      <section className="page-container">
-        <h2 className="section-title">Shop by category</h2>
+<section className="page-container">
+  <h2 className="section-title">Shop by category</h2>
         <div className="category-grid">
           {categories.map(cat => (
             <Link to={`/shop?category=${encodeURIComponent(cat.name)}`} key={cat.name} className="category-tile">

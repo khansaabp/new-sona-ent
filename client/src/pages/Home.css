@@ -200,3 +200,26 @@
 
 .carousel__btn--prev { left: 10px; }
 .carousel__btn--next { right: 10px; }
+.promo-video-section {
+  padding-top: 8px;
+}
+
+.promo-video {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-card);
+}
+
+.promo-video__player {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #000;
+}
