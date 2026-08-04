@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import ProductCard from '../components/ProductCard';
 import './Home.css';
-import { promoVideo } from '../config/homeConfig';
+import { promoVideos } from '../config/homeConfig';
 
 const categories = [
   { name: 'Refrigerators', glyph: '▣' },
