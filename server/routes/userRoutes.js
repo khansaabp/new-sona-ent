@@ -39,7 +39,12 @@ router.post('/customers', protect, authorize('admin'), async (req, res, next) =>
         return res.status(400).json({ message: 'A user with this email already exists' });
       }
     }
-
+   if (phone && phone.trim()) {
+      const existingPhone = await User.findOne({ phone: phone.trim() });
+      if (existingPhone) {
+        return res.status(400).json({ message: 'A customer with this phone number already exists' });
+      }
+    }
     // If admin doesn't set a password, generate a random one
     const finalPassword = password && password.length >= 6
       ? password
