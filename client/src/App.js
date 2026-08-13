@@ -26,6 +26,10 @@ import DashboardBilling from './pages/DashboardBilling';
 import DashboardDeletedOrders from './pages/DashboardDeletedOrders';
 import ForgotPassword from './pages/ForgotPassword';
 import DashboardInsights from './pages/DashboardInsights';
+import DashboardParties from './pages/DashboardParties';
+import DashboardPartyDetail from './pages/DashboardPartyDetail';
+import DashboardNewPurchase from './pages/DashboardNewPurchase';
+import DashboardPurchaseDetail from './pages/DashboardPurchaseDetail';
 
 function App() {
   return (
@@ -63,6 +67,10 @@ function App() {
 <Route path="products" element={<DashboardProducts />} />
 <Route path="deleted-orders" element={<DashboardDeletedOrders />} />
 <Route path="insights" element={<DashboardInsights />} />
+<Route path="parties" element={<DashboardParties />} />
+<Route path="parties/:id" element={<DashboardPartyDetail />} />
+<Route path="purchases/new" element={<DashboardNewPurchase />} />
+<Route path="purchases/:id" element={<DashboardPurchaseDetail />} />
 
               </Route>
             </Routes>

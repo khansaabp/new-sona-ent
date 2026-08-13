@@ -10,7 +10,8 @@ const productRoutes = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const userRoutes = require('./routes/userRoutes');
-
+const partyRoutes = require('./routes/partyRoutes');
+const purchaseRoutes = require('./routes/purchaseRoutes');
 connectDB();
 
 const app = express();
@@ -28,6 +29,8 @@ app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/parties', partyRoutes);
+app.use('/api/purchases', purchaseRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

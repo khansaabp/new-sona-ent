@@ -9,7 +9,8 @@ const getLinks = (isAdmin) => {
     { to: '/dashboard/orders', label: 'Orders & Billing', icon: '▤' },
     { to: '/dashboard/credit', label: 'Credit Accounts', icon: '◔' },
     { to: '/dashboard/customers', label: 'Customers', icon: '◍' },
-    { to: '/dashboard/products', label: 'Inventory', icon: '▣' }
+    { to: '/dashboard/products', label: 'Inventory', icon: '▣' },
+    { to: '/dashboard/parties', label: 'Parties / Suppliers', icon: '◐' },
   ];
   if (isAdmin) {
     links.push({ to: '/dashboard/insights', label: 'Customer Insights', icon: '◈' });
