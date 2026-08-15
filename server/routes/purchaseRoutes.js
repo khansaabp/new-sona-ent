@@ -3,7 +3,9 @@ const {
   createPurchaseBill,
   getPurchaseBills,
   getPurchaseBillById,
-  recordPurchasePayment
+  recordPurchasePayment,
+  updatePurchaseBill,
+  deletePurchaseBill
 } = require('../controllers/purchaseController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -14,6 +16,8 @@ router.use(protect, authorize('admin', 'staff'));
 router.post('/', createPurchaseBill);
 router.get('/', getPurchaseBills);
 router.get('/:id', getPurchaseBillById);
+router.put('/:id', updatePurchaseBill);
 router.put('/:id/pay', recordPurchasePayment);
+router.delete('/:id', protect, authorize('admin'), deletePurchaseBill);
 
 module.exports = router;

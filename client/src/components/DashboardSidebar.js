@@ -11,6 +11,7 @@ const getLinks = (isAdmin) => {
     { to: '/dashboard/customers', label: 'Customers', icon: '◍' },
     { to: '/dashboard/products', label: 'Inventory', icon: '▣' },
     { to: '/dashboard/parties', label: 'Parties / Suppliers', icon: '◐' },
+    { to: '/dashboard/purchases', label: 'Purchase Bills', icon: '⊖' },
   ];
   if (isAdmin) {
     links.push({ to: '/dashboard/insights', label: 'Customer Insights', icon: '◈' });

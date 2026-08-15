@@ -134,4 +134,27 @@ const recordPartyPayment = async (req, res, next) => {
   }
 };
 
-module.exports = { createParty, getParties, getPartyById, updateParty, recordPartyPayment };
+// @desc    Delete a party (soft delete — deactivates, preserves ledger/purchase history)
+// @route   DELETE /api/parties/:id
+// @access  Private/Admin
+const deleteParty = async (req, res, next) => {
+  try {
+    const party = await Party.findById(req.params.id);
+    if (!party) return res.status(404).json({ message: 'Party not found' });
+
+    if (party.currentBalance !== 0) {
+      return res.status(400).json({
+        message: `Cannot delete: this party still has an outstanding balance of ₹${party.currentBalance.toFixed(2)}. Settle the balance first, or contact support to force-remove.`
+      });
+    }
+
+    party.isActive = false;
+    await party.save();
+
+    res.json({ message: `${party.name} deactivated. Ledger and purchase history preserved.` });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { createParty, getParties, getPartyById, updateParty, recordPartyPayment, deleteParty };

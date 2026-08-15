@@ -50,6 +50,18 @@ const DashboardParties = () => {
     }
   };
 
+  const handleDeleteParty = async (partyId, partyName) => {
+    if (!window.confirm(`Delete ${partyName}? This deactivates the party but preserves ledger/purchase history. Parties with a non-zero balance cannot be deleted.`)) {
+      return;
+    }
+    try {
+      await api.delete(`/parties/${partyId}`);
+      fetchParties(search);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete party');
+    }
+  };
+
   const totalPayable = parties.reduce((sum, p) => sum + Math.max(0, p.currentBalance), 0);
 
   return (
@@ -152,7 +164,16 @@ const DashboardParties = () => {
                     {formatCurrency(p.currentBalance)}
                   </td>
                   <td className="text-muted">{formatDate(p.createdAt)}</td>
-                  <td><Link to={`/dashboard/parties/${p._id}`} className="btn btn-ghost btn-sm">View ledger</Link></td>
+                  <td>
+                    <Link to={`/dashboard/parties/${p._id}`} className="btn btn-ghost btn-sm">View ledger</Link>
+                    <button
+                      className="btn btn-danger btn-sm"
+                      style={{ marginLeft: 6 }}
+                      onClick={() => handleDeleteParty(p._id, p.name)}
+                    >
+                      Delete
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

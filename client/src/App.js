@@ -30,6 +30,7 @@ import DashboardParties from './pages/DashboardParties';
 import DashboardPartyDetail from './pages/DashboardPartyDetail';
 import DashboardNewPurchase from './pages/DashboardNewPurchase';
 import DashboardPurchaseDetail from './pages/DashboardPurchaseDetail';
+import DashboardPurchases from './pages/DashboardPurchases';
 
 function App() {
   return (
@@ -71,6 +72,7 @@ function App() {
 <Route path="parties/:id" element={<DashboardPartyDetail />} />
 <Route path="purchases/new" element={<DashboardNewPurchase />} />
 <Route path="purchases/:id" element={<DashboardPurchaseDetail />} />
+<Route path="purchases" element={<DashboardPurchases />} />
 
               </Route>
             </Routes>
