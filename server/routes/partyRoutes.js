@@ -5,7 +5,9 @@ const {
   getPartyById,
   updateParty,
   recordPartyPayment,
-  deleteParty
+  deleteParty,
+  updateLedgerEntry,
+  deleteLedgerEntry
 } = require('../controllers/partyController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -19,5 +21,7 @@ router.get('/:id', getPartyById);
 router.put('/:id', updateParty);
 router.put('/:id/pay', recordPartyPayment);
 router.delete('/:id', protect, authorize('admin'), deleteParty);
+router.put('/:partyId/ledger/:entryId', protect, authorize('admin'), updateLedgerEntry);
+router.delete('/:partyId/ledger/:entryId', protect, authorize('admin'), deleteLedgerEntry);
 
 module.exports = router;

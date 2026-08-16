@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import api from '../utils/api';
-import { formatCurrency, formatDateTime } from '../utils/format';
+import { formatCurrency, formatDate, formatDateTime } from '../utils/format';
 import StatCard from '../components/StatCard';
 import './DashboardParties.css';
 
@@ -18,6 +18,11 @@ const DashboardPartyDetail = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
+  const [editingEntry, setEditingEntry] = useState(null);
+  const [editForm, setEditForm] = useState({ description: '', debit: '', credit: '', date: '' });
+  const [editError, setEditError] = useState('');
+  const [savingEntry, setSavingEntry] = useState(false);
 
   const fetchData = () => {
     api.get(`/parties/${id}`).then((res) => setData(res.data));
@@ -97,6 +102,49 @@ const DashboardPartyDetail = () => {
     }
   };
 
+  const openEditEntry = (entry) => {
+    setEditForm({
+      description: entry.description,
+      debit: entry.debit > 0 ? String(entry.debit) : '',
+      credit: entry.credit > 0 ? String(entry.credit) : '',
+      date: new Date(entry.date).toISOString().slice(0, 10)
+    });
+    setEditError('');
+    setEditingEntry(entry);
+  };
+
+  const handleSaveEntry = async (e) => {
+    e.preventDefault();
+    setEditError('');
+    setSavingEntry(true);
+    try {
+      await api.put(`/parties/${id}/ledger/${editingEntry._id}`, {
+        description: editForm.description,
+        debit: Number(editForm.debit || 0),
+        credit: Number(editForm.credit || 0),
+        date: editForm.date
+      });
+      setEditingEntry(null);
+      fetchData();
+    } catch (err) {
+      setEditError(err.response?.data?.message || 'Failed to update entry');
+    } finally {
+      setSavingEntry(false);
+    }
+  };
+
+  const handleDeleteEntry = async (entry) => {
+    if (!window.confirm(`Delete this ledger entry ("${entry.description}")? The party's balance will be recalculated.`)) {
+      return;
+    }
+    try {
+      await api.delete(`/parties/${id}/ledger/${entry._id}`);
+      fetchData();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete entry');
+    }
+  };
+
   if (!data) return <div className="empty-state">Loading party...</div>;
 
   const { party, ledger } = data;
@@ -155,6 +203,7 @@ const DashboardPartyDetail = () => {
               <th>Debit</th>
               <th>Credit</th>
               <th>Balance</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -166,11 +215,67 @@ const DashboardPartyDetail = () => {
                 <td className="mono">{entry.debit > 0 ? formatCurrency(entry.debit) : '-'}</td>
                 <td className="mono">{entry.credit > 0 ? formatCurrency(entry.credit) : '-'}</td>
                 <td className="mono" style={{ fontWeight: 700 }}>{formatCurrency(entry.balanceAfter)}</td>
+                <td>
+                  {entry.refModel === 'PurchaseBill' ? (
+                    <span className="text-muted" style={{ fontSize: 11 }}>Via bill</span>
+                  ) : (
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button className="btn btn-ghost btn-sm" onClick={() => openEditEntry(entry)}>Edit</button>
+                      <button className="btn btn-danger btn-sm" onClick={() => handleDeleteEntry(entry)}>Delete</button>
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {editingEntry && (
+        <div className="delete-modal-overlay" onClick={() => setEditingEntry(null)}>
+          <div className="delete-modal card" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ color: 'var(--text-primary)' }}>Edit ledger entry</h3>
+            {editError && <div className="error-banner">{editError}</div>}
+            <form onSubmit={handleSaveEntry}>
+              <div className="field">
+                <label className="label">Description</label>
+                <input className="input" value={editForm.description} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} />
+              </div>
+              <div className="field-grid">
+                <div className="field">
+                  <label className="label">Debit (increases balance owed)</label>
+                  <input
+                    className="input" type="number" min="0" value={editForm.debit}
+                    onChange={(e) => setEditForm((f) => ({ ...f, debit: e.target.value, credit: e.target.value ? '' : f.credit }))}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div className="field">
+                  <label className="label">Credit (reduces balance owed)</label>
+                  <input
+                    className="input" type="number" min="0" value={editForm.credit}
+                    onChange={(e) => setEditForm((f) => ({ ...f, credit: e.target.value, debit: e.target.value ? '' : f.debit }))}
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <label className="label">Date</label>
+                <input className="input" type="date" value={editForm.date} onChange={(e) => setEditForm((f) => ({ ...f, date: e.target.value }))} />
+              </div>
+              <p className="text-muted" style={{ fontSize: 12, marginBottom: 12 }}>
+                Saving recalculates this party's balance and every ledger entry after this one.
+              </p>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <button className="btn btn-primary" type="submit" disabled={savingEntry}>
+                  {savingEntry ? 'Saving...' : 'Save changes'}
+                </button>
+                <button className="btn btn-ghost" type="button" onClick={() => setEditingEntry(null)}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {showDeleteConfirm && (
         <div className="delete-modal-overlay" onClick={() => setShowDeleteConfirm(false)}>

@@ -157,4 +157,98 @@ const deleteParty = async (req, res, next) => {
   }
 };
 
-module.exports = { createParty, getParties, getPartyById, updateParty, recordPartyPayment, deleteParty };
+// Recomputes balanceAfter for every ledger entry of a party, in chronological order,
+// and syncs the party's currentBalance to the final running total.
+// Call this after any manual edit/delete of a ledger entry.
+const recalculatePartyLedger = async (partyId) => {
+  const entries = await LedgerEntry.find({ party: partyId }).sort({ date: 1, createdAt: 1 });
+
+  let runningBalance = 0;
+  for (const entry of entries) {
+    runningBalance += entry.debit - entry.credit;
+    if (entry.balanceAfter !== runningBalance) {
+      entry.balanceAfter = runningBalance;
+      await entry.save();
+    }
+  }
+
+  await Party.findByIdAndUpdate(partyId, { currentBalance: runningBalance });
+  return runningBalance;
+};
+
+// @desc    Edit a manually-recorded ledger entry (opening balance, standalone payment, or adjustment).
+//          Entries generated from a purchase bill cannot be edited here — edit the bill instead,
+//          so the bill and ledger never fall out of sync.
+// @route   PUT /api/parties/:partyId/ledger/:entryId
+// @access  Private/Admin
+const updateLedgerEntry = async (req, res, next) => {
+  try {
+    const { partyId, entryId } = req.params;
+    const { description, debit, credit, date } = req.body;
+
+    const entry = await LedgerEntry.findOne({ _id: entryId, party: partyId });
+    if (!entry) return res.status(404).json({ message: 'Ledger entry not found' });
+
+    if (entry.refModel === 'PurchaseBill') {
+      return res.status(400).json({
+        message: 'This entry was generated from a purchase bill. Edit the bill itself instead so the ledger stays in sync.'
+      });
+    }
+
+    if (description !== undefined) {
+      if (!description.trim()) return res.status(400).json({ message: 'Description cannot be empty' });
+      entry.description = description.trim();
+    }
+    if (debit !== undefined) entry.debit = Math.max(0, Number(debit) || 0);
+    if (credit !== undefined) entry.credit = Math.max(0, Number(credit) || 0);
+    if (date !== undefined) entry.date = new Date(date);
+
+    if (entry.debit > 0 && entry.credit > 0) {
+      return res.status(400).json({ message: 'An entry cannot have both a debit and a credit amount' });
+    }
+
+    await entry.save();
+
+    const newBalance = await recalculatePartyLedger(partyId);
+
+    res.json({ message: 'Ledger entry updated', entry, newBalance });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Delete a manually-recorded ledger entry
+// @route   DELETE /api/parties/:partyId/ledger/:entryId
+// @access  Private/Admin
+const deleteLedgerEntry = async (req, res, next) => {
+  try {
+    const { partyId, entryId } = req.params;
+
+    const entry = await LedgerEntry.findOne({ _id: entryId, party: partyId });
+    if (!entry) return res.status(404).json({ message: 'Ledger entry not found' });
+
+    if (entry.refModel === 'PurchaseBill') {
+      return res.status(400).json({
+        message: 'This entry was generated from a purchase bill. Delete the bill itself instead so the ledger stays in sync.'
+      });
+    }
+
+    await entry.deleteOne();
+    const newBalance = await recalculatePartyLedger(partyId);
+
+    res.json({ message: 'Ledger entry deleted', newBalance });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = {
+  createParty,
+  getParties,
+  getPartyById,
+  updateParty,
+  recordPartyPayment,
+  deleteParty,
+  updateLedgerEntry,
+  deleteLedgerEntry
+};
