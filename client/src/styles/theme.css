@@ -1,0 +1,77 @@
+/* Full design tokens for both themes. Import this BEFORE index.css in src/index.js
+   and delete the old :root { ... } block from index.css. */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-base: #0B0F14;
+  --bg-panel: #12181F;
+  --bg-panel-raised: #1A222B;
+  --bg-input: #0F1419;
+  --border-subtle: #232E38;
+  --border-strong: #34424F;
+
+  --text-primary: #EAF2F5;
+  --text-secondary: #93A4B0;
+  --text-muted: #5C6E7A;
+
+  --accent-cyan: #00D9C0;
+  --accent-cyan-hover: #1EE6CC;
+  --accent-cyan-dim: rgba(0, 217, 192, 0.12);
+  --accent-amber: #FFB627;
+  --accent-amber-hover: #FFC65A;
+  --accent-amber-dim: rgba(255, 182, 39, 0.12);
+  --accent-red: #FF5C5C;
+  --accent-red-dim: rgba(255, 92, 92, 0.12);
+  --accent-green: #4ADE80;
+  --accent-green-dim: rgba(74, 222, 128, 0.12);
+  --accent-blue: #5B9DFF;
+
+  --header-bg: rgba(11, 15, 20, 0.85);
+  --dot-color: rgba(255, 255, 255, 0.025);
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.02) inset, 0 8px 24px rgba(0,0,0,0.35);
+  --overlay-bg: rgba(0, 0, 0, 0.6);
+
+  --font-display: 'Sora', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --header-height: 64px;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-base: #F7F9FA;
+  --bg-panel: #FFFFFF;
+  --bg-panel-raised: #F0F3F4;
+  --bg-input: #FFFFFF;
+  --border-subtle: #E2E8EC;
+  --border-strong: #C7D0D6;
+
+  --text-primary: #0F1419;
+  --text-secondary: #4B5B66;
+  --text-muted: #8A99A3;
+
+  /* Slightly deeper accents so they keep contrast on white */
+  --accent-cyan: #00A896;
+  --accent-cyan-hover: #00BFAA;
+  --accent-cyan-dim: rgba(0, 168, 150, 0.12);
+  --accent-amber: #D98E00;
+  --accent-amber-hover: #E8A01A;
+  --accent-amber-dim: rgba(217, 142, 0, 0.14);
+  --accent-red: #E14545;
+  --accent-red-dim: rgba(225, 69, 69, 0.12);
+  --accent-green: #2FAE60;
+  --accent-green-dim: rgba(47, 174, 96, 0.14);
+  --accent-blue: #2F7BE5;
+
+  --header-bg: rgba(247, 249, 250, 0.85);
+  --dot-color: rgba(15, 20, 25, 0.04);
+  --shadow-card: 0 1px 2px rgba(15,20,25,0.05), 0 6px 18px rgba(15,20,25,0.06);
+  --overlay-bg: rgba(15, 20, 25, 0.45);
+}

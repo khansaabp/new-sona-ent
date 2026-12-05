@@ -46,7 +46,7 @@ html, body {
 body {
   background: var(--bg-base);
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(255,255,255,0.025) 1px, transparent 0);
+    radial-gradient(circle at 1px 1px, var(--dot-color) 1px, transparent 0);
   background-size: 28px 28px;
   color: var(--text-primary);
   font-family: var(--font-body);
@@ -173,7 +173,7 @@ textarea:focus-visible {
 }
 
 .btn-primary:hover {
-  background: #1EE6CC;
+  background: var(--accent-cyan-hover);
 }
 
 .btn-amber {
@@ -183,7 +183,7 @@ textarea:focus-visible {
 }
 
 .btn-amber:hover {
-  background: #FFC65A;
+  background: var(--accent-amber-hover);
 }
 
 .btn-ghost {

@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import api from '../utils/api';
 import StatCard from '../components/StatCard';
 import { formatCurrency, formatDateTime, getPaymentMethodLabel } from '../utils/format';
+import { useChartColors } from '../utils/useChartColors';
 import './Dashboard.css';
 
 const COLORS = ['#00D9C0', '#FFB627', '#5B9DFF', '#4ADE80', '#FF5C5C', '#C792EA', '#5C6E7A'];
@@ -41,7 +42,7 @@ const Dashboard = () => {
     acc[p._id] = p.total;
     return acc;
   }, {});
-
+const c = useChartColors();
   return (
     <div>
       <div className="dash-header">
@@ -78,12 +79,12 @@ const Dashboard = () => {
                   <stop offset="100%" stopColor="#00D9C0" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#232E38" vertical={false} />
-              <XAxis dataKey="date" tick={{ fill: '#5C6E7A', fontSize: 11 }} tickFormatter={d => d.slice(5)} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: '#5C6E7A', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `₹${v / 1000}k`} />
+              <CartesianGrid strokeDasharray="3 3"  stroke={c.grid} vertical={false} />
+              <XAxis dataKey="date" tick={{ fill: c.tick, fontSize: 11 }} tickFormatter={d => d.slice(5)} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: c.tickLabel, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={v => `₹${v / 1000}k`} />
               <Tooltip
-                contentStyle={{ background: '#1A222B', border: '1px solid #232E38', borderRadius: 8, fontSize: 13 }}
-                labelStyle={{ color: '#93A4B0' }}
+                contentStyle={{ background: c.tooltipBg,  border: `1px solid ${c.tooltipBorder} `, borderRadius: 8, fontSize: 13 }}
+                labelStyle={{ color: c.tooltipLabel }}
                 formatter={(value, name) => name === 'revenue' ? [formatCurrency(value), 'Revenue'] : [value, 'Orders']}
               />
               <Area type="monotone" dataKey="revenue" stroke="#00D9C0" fill="url(#revenueGradient)" strokeWidth={2} />
