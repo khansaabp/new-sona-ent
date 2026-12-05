@@ -84,6 +84,31 @@ const getFilterMeta = async (req, res, next) => {
     next(err);
   }
 };
+// @desc    Get one random product from each active category (for homepage "featured" section)
+// @route   GET /api/products/meta/featured-random
+// @access  Public
+const getRandomFeaturedProducts = async (req, res, next) => {
+  try {
+    const categories = await Product.distinct('category', { isActive: true, isApproved: true });
+
+    const picks = await Promise.all(
+      categories.map(async (category) => {
+        const sample = await Product.aggregate([
+          { $match: { isActive: true, isApproved: true, category, stock: { $gt: 0 } } },
+          { $sample: { size: 1 } }
+        ]);
+        return sample[0] || null;
+      })
+    );
+
+    // Shuffle the category order too, so the homepage layout isn't always in the same category sequence
+    const shuffled = picks.filter(Boolean).sort(() => Math.random() - 0.5);
+
+    res.json(shuffled);
+  } catch (err) {
+    next(err);
+  }
+};
 
 // @desc    Create product
 // @route   POST /api/products
@@ -219,5 +244,6 @@ module.exports = {
   getLowStock,
   getPendingApproval,
   approveProduct,
-  rejectProduct
+  rejectProduct,
+  getRandomFeaturedProducts 
 };

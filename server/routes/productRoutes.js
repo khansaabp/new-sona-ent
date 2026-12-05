@@ -10,7 +10,8 @@ const {
   getLowStock,
   getPendingApproval,
   approveProduct,
-  rejectProduct
+  rejectProduct,
+  getRandomFeaturedProducts   
 } = require('../controllers/productController');
 const { getProductReviews, canReview, createReview, deleteReview } = require('../controllers/reviewController');
 const { protect, authorize, optionalAuth } = require('../middleware/auth');
@@ -19,6 +20,7 @@ const router = express.Router();
 
 router.get('/', optionalAuth, getProducts);
 router.get('/meta/filters', getFilterMeta);
+router.get('/meta/featured-random', getRandomFeaturedProducts);   
 router.get('/meta/low-stock', protect, authorize('admin', 'staff'), getLowStock);
 router.get('/meta/pending-approval', protect, authorize('admin'), getPendingApproval);
 router.get('/:id', optionalAuth, getProductById);
