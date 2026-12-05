@@ -10,8 +10,8 @@ import { formatCurrency, formatDateTime, getPaymentMethodLabel } from '../utils/
 import { useChartColors } from '../utils/useChartColors';
 import './Dashboard.css';
 
-// const COLORS = ['#00D9C0', '#FFB627', '#5B9DFF', '#4ADE80', '#FF5C5C', '#C792EA', '#5C6E7A'];
-const COLORS=[c.series]
+const COLORS = ['#00D9C0', '#FFB627', '#5B9DFF', '#4ADE80', '#FF5C5C', '#C792EA', '#5C6E7A'];
+// const COLORS=[c.series]
 const statusTag = (status) => {
   const map = { paid: 'tag-green', partial: 'tag-amber', unpaid: 'tag-muted', overdue: 'tag-red' };
   return map[status] || 'tag-muted';
