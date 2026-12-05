@@ -222,7 +222,7 @@ const updateOrderStatus = async (req, res, next) => {
 // @access  Private/Staff/Admin
 const recordPayment = async (req, res, next) => {
   try {
-    const { amount, transactionRef } = req.body;
+    const { amount, transactionRef, date, note } = req.body;
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
 
@@ -233,8 +233,49 @@ const recordPayment = async (req, res, next) => {
       return res.status(400).json({ message: 'Payment amount must be greater than zero' });
     }
 
+    const paymentDate = date ? new Date(date) : new Date();
+
+    order.paymentHistory.push({
+      amount: Number(amount),
+      date: paymentDate,
+      note,
+      recordedBy: req.user._id
+    });
+
     order.payment.amountPaid += Number(amount);
     if (transactionRef) order.payment.transactionRef = transactionRef;
+
+    await order.save(); // pre-save hook recalculates amountDue/status
+
+    res.json(order);
+  } catch (err) {
+    next(err);
+  }
+};
+// @desc    Edit the date or amount of a previously recorded payment
+// @route   PUT /api/orders/:id/payments/:paymentEntryId
+// @access  Private/Admin
+const updatePaymentEntry = async (req, res, next) => {
+  try {
+    const { amount, date } = req.body;
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+
+    const entry = order.paymentHistory.id(req.params.paymentEntryId);
+    if (!entry) return res.status(404).json({ message: 'Payment entry not found' });
+
+    if (amount !== undefined) {
+      if (Number(amount) <= 0) {
+        return res.status(400).json({ message: 'Payment amount must be greater than zero' });
+      }
+      entry.amount = Number(amount);
+    }
+    if (date !== undefined) {
+      entry.date = new Date(date);
+    }
+
+    // paymentHistory is the source of truth — recompute the running total from it
+    order.payment.amountPaid = order.paymentHistory.reduce((sum, p) => sum + p.amount, 0);
 
     await order.save(); // pre-save hook recalculates amountDue/status
 
@@ -470,6 +511,7 @@ module.exports = {
   deleteOrder,
   getDeletedOrders,
   restoreOrder,
-  permanentlyDeleteOrder
+  permanentlyDeleteOrder,
+  updatePaymentEntry
 };
 

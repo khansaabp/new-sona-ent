@@ -11,7 +11,8 @@ const {
   deleteOrder,
   getDeletedOrders,
   restoreOrder,
-  permanentlyDeleteOrder
+  permanentlyDeleteOrder,
+   updatePaymentEntry
 } = require('../controllers/orderController');
 
 const { protect, authorize } = require('../middleware/auth');
@@ -29,6 +30,7 @@ router.delete('/:id/permanent', protect, authorize('admin'), permanentlyDeleteOr
 router.get('/:id', protect, getOrderById);
 router.put('/:id/status', protect, authorize('admin', 'staff'), updateOrderStatus);
 router.put('/:id/pay', protect, authorize('admin', 'staff'), recordPayment);
+router.put('/:id/payments/:paymentEntryId', protect, authorize('admin'), updatePaymentEntry);
 router.put('/:id/invoice-number', protect, authorize('admin'), updateInvoiceNumber);
 
 

@@ -39,6 +39,14 @@ const paymentSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const paymentHistoryEntrySchema = new mongoose.Schema({
+  amount: { type: Number, required: true, min: 0.01 },
+  date: { type: Date, default: Date.now },
+  method: { type: String },
+  note: { type: String },
+  recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+});
+
 const orderSchema = new mongoose.Schema(
   {
     invoiceNumber: { type: String, required: true, unique: true },
@@ -46,6 +54,7 @@ const orderSchema = new mongoose.Schema(
     customerName: { type: String, required: true },
     customerPhone: { type: String },
     items: { type: [orderItemSchema], required: true, validate: v => v.length > 0 },
+     paymentHistory: { type: [paymentHistoryEntrySchema], default: [] },
     subtotal: { type: Number, required: true }, // sum of lineTotals before tax
     taxAmount: { type: Number, required: true, default: 0 },
     discount: { type: Number, default: 0 },
