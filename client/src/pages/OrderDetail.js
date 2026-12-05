@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
-import { formatCurrency, formatDate, formatDateTime, getPaymentMethodLabel } from '../utils/format';
+import { formatCurrency, formatDate, getPaymentMethodLabel } from '../utils/format';
 import './Invoice.css';
 
 const statusTag = (status) => {
