@@ -10,8 +10,8 @@ import { formatCurrency, formatDateTime, getPaymentMethodLabel } from '../utils/
 import { useChartColors } from '../utils/useChartColors';
 import './Dashboard.css';
 
-const COLORS = ['#00D9C0', '#FFB627', '#5B9DFF', '#4ADE80', '#FF5C5C', '#C792EA', '#5C6E7A'];
-
+// const COLORS = ['#00D9C0', '#FFB627', '#5B9DFF', '#4ADE80', '#FF5C5C', '#C792EA', '#5C6E7A'];
+const COLORS=[c.series]
 const statusTag = (status) => {
   const map = { paid: 'tag-green', partial: 'tag-amber', unpaid: 'tag-muted', overdue: 'tag-red' };
   return map[status] || 'tag-muted';
@@ -24,7 +24,7 @@ const Dashboard = () => {
   const [categoryData, setCategoryData] = useState([]);
   const [recentOrders, setRecentOrders] = useState([]);
   const [days, setDays] = useState(14);
-
+const c = useChartColors();
   useEffect(() => {
     api.get('/dashboard/summary').then(res => setSummary(res.data));
     api.get('/dashboard/top-products?limit=5').then(res => setTopProducts(res.data));
@@ -42,7 +42,7 @@ const Dashboard = () => {
     acc[p._id] = p.total;
     return acc;
   }, {});
-const c = useChartColors();
+
   return (
     <div>
       <div className="dash-header">
