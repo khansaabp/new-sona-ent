@@ -57,12 +57,18 @@ const [deleteLoading, setDeleteLoading] = useState(false);
   const [error, setError] = useState('');
   const [payAmount, setPayAmount] = useState('');
   const gstBreakdown = order ? calculateGSTBreakdown(order.items) : null;
+  const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
   const [payLoading, setPayLoading] = useState(false);
   const [editingInvoice, setEditingInvoice] = useState(false);
 const [newInvoiceNumber, setNewInvoiceNumber] = useState('');
 const [invoiceEditLoading, setInvoiceEditLoading] = useState(false);
 const [invoiceEditError, setInvoiceEditError] = useState('');
 const [invoiceEditSuccess, setInvoiceEditSuccess] = useState('');
+const [editingPayment, setEditingPayment] = useState(null);
+const [editAmount, setEditAmount] = useState('');
+const [editDate, setEditDate] = useState('');
+const [editError, setEditError] = useState('');
+const [savingEdit, setSavingEdit] = useState(false);
 
   const fetchOrder = () => {
     api.get(`/orders/${id}`).then(res => setOrder(res.data)).catch(err => setError(err.response?.data?.message || 'Order not found'));
@@ -99,19 +105,44 @@ if (!order) return <div className="page-container empty-state">Loading invoice..
     setInvoiceEditLoading(false);
   }
 };
-  const handleRecordPayment = async () => {
-    if (!payAmount || Number(payAmount) <= 0) return;
-    setPayLoading(true);
-    try {
-      await api.put(`/orders/${id}/pay`, { amount: Number(payAmount) });
-      setPayAmount('');
-      fetchOrder();
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to record payment');
-    } finally {
-      setPayLoading(false);
-    }
-  };
+const handleRecordPayment = async () => {
+  if (!payAmount || Number(payAmount) <= 0) return;
+  setPayLoading(true);
+  try {
+    await api.put(`/orders/${id}/pay`, { amount: Number(payAmount), date: payDate });
+    setPayAmount('');
+    setPayDate(new Date().toISOString().slice(0, 10));
+    fetchOrder();
+  } catch (err) {
+    setError(err.response?.data?.message || 'Failed to record payment');
+  } finally {
+    setPayLoading(false);
+  }
+};
+
+const openEditPayment = (entry) => {
+  setEditAmount(String(entry.amount));
+  setEditDate(new Date(entry.date).toISOString().slice(0, 10));
+  setEditError('');
+  setEditingPayment(entry);
+};
+
+const handleSavePaymentEdit = async () => {
+  setEditError('');
+  setSavingEdit(true);
+  try {
+    await api.put(`/orders/${id}/payments/${editingPayment._id}`, {
+      amount: Number(editAmount),
+      date: editDate
+    });
+    setEditingPayment(null);
+    fetchOrder();
+  } catch (err) {
+    setEditError(err.response?.data?.message || 'Failed to update payment');
+  } finally {
+    setSavingEdit(false);
+  }
+};
 const handleDeleteInvoice = async () => {
   setDeleteLoading(true);
   try {
@@ -382,23 +413,75 @@ const handleDeleteInvoice = async () => {
         {isStaff && order.payment.method === 'credit' && order.payment.amountDue > 0 && (
           <div className="invoice__pay-section">
             <h3>Record a payment against this invoice</h3>
-            <div className="invoice__pay-row">
-              <input
-                type="number"
-                min="0"
-                max={order.payment.amountDue}
-                className="input"
-                placeholder={`Up to ${formatCurrency(order.payment.amountDue)}`}
-                value={payAmount}
-                onChange={e => setPayAmount(e.target.value)}
-              />
-              <button className="btn btn-primary" onClick={handleRecordPayment} disabled={payLoading}>
-                {payLoading ? 'Recording...' : 'Record payment'}
-              </button>
-            </div>
+       <div className="invoice__pay-row">
+  <input
+    type="number"
+    min="0"
+    max={order.payment.amountDue}
+    className="input"
+    placeholder={`Up to ${formatCurrency(order.payment.amountDue)}`}
+    value={payAmount}
+    onChange={e => setPayAmount(e.target.value)}
+  />
+  <input
+    type="date"
+    className="input"
+    value={payDate}
+    onChange={e => setPayDate(e.target.value)}
+    style={{ maxWidth: 160 }}
+  />
+  <button className="btn btn-primary" onClick={handleRecordPayment} disabled={payLoading}>
+    {payLoading ? 'Recording...' : 'Record payment'}
+  </button>
+</div>
           </div>
         )}
 
+{order.paymentHistory && order.paymentHistory.length > 0 && (
+  <div className="invoice__payment-history">
+    <h3>Payment History</h3>
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Amount</th><th>Note</th>{user?.role === 'admin' && <th></th>}</tr>
+      </thead>
+      <tbody>
+        {order.paymentHistory.map((entry) => (
+          <tr key={entry._id}>
+            <td className="text-muted">{formatDate(entry.date)}</td>
+            <td className="mono">{formatCurrency(entry.amount)}</td>
+            <td className="text-muted">{entry.note || '-'}</td>
+            {user?.role === 'admin' && (
+              <td><button className="btn btn-ghost btn-sm" onClick={() => openEditPayment(entry)}>Edit</button></td>
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+
+{editingPayment && (
+  <div className="delete-modal-overlay" onClick={() => setEditingPayment(null)}>
+    <div className="delete-modal card" onClick={e => e.stopPropagation()}>
+      <h3>Edit payment</h3>
+      {editError && <div className="error-banner">{editError}</div>}
+      <div className="field">
+        <label className="label">Amount</label>
+        <input className="input" type="number" min="0" value={editAmount} onChange={e => setEditAmount(e.target.value)} />
+      </div>
+      <div className="field">
+        <label className="label">Date</label>
+        <input className="input" type="date" value={editDate} onChange={e => setEditDate(e.target.value)} />
+      </div>
+      <div style={{ display: 'flex', gap: 12 }}>
+        <button className="btn btn-primary" onClick={handleSavePaymentEdit} disabled={savingEdit}>
+          {savingEdit ? 'Saving...' : 'Save changes'}
+        </button>
+        <button className="btn btn-ghost" onClick={() => setEditingPayment(null)}>Cancel</button>
+      </div>
+    </div>
+  </div>
+)}
        <div className="invoice__actions">
   {user?.role === 'admin' && (
     <button className="btn btn-danger" onClick={() => setShowDeleteConfirm(true)}>

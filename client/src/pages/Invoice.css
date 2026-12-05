@@ -184,3 +184,16 @@
   letter-spacing: 0.08em;
   color: var(--accent-cyan);
 }
+.invoice__payment-history {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+.invoice__payment-history h3 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+
+/* (`.delete-modal-overlay` / `.delete-modal` classes already exist from the invoice-delete feature — reused here.) */
