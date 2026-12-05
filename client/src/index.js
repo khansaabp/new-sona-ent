@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import App from './App';
 import './styles/theme.css';   // must come before index.css
 import './index.css';
+import './styles/responsive.css';
 
 const root = createRoot(document.getElementById('root'));
 root.render(
