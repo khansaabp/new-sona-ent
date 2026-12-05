@@ -135,9 +135,9 @@ const PromoVideo = ({ url, title }) => {
 const Home = () => {
   const [featured, setFeatured] = useState([]);
 
-  useEffect(() => {
-    api.get('/products?sort=rating&limit=10').then(res => setFeatured(res.data.products)).catch(() => {});
-  }, []);
+useEffect(() => {
+  api.get('/products/meta/featured-random').then(res => setFeatured(res.data)).catch(() => {});
+}, []);
 
   return (
     <div>
@@ -185,7 +185,7 @@ const Home = () => {
       {featured.length > 0 && (
         <section className="page-container">
           <div className="section-header">
-            <h2 className="section-title">Top rated</h2>
+           <h2 className="section-title">Discover something new</h2>
             <Link to="/shop" className="text-muted">View all &rarr;</Link>
           </div>
           <div className="product-grid">
