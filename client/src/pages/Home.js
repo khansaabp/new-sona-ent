@@ -40,10 +40,7 @@ const slides = [
     url: 'https://mahajanelectronics.com/cdn/shop/files/61YJyo7FGdL._SL1500.jpg?v=1726301308&width=1200?w=800&q=80',
     label: 'Premium Audio'
   },
-   {
-    url: 'https://res.cloudinary.com/axufv7xe/video/upload/v1785830877/gemini_generated_video_76ba1a13_rcd3jq.mp4',
-    label: 'Premium Audio'
-  }
+   
 ];
 
 const Carousel = () => {
