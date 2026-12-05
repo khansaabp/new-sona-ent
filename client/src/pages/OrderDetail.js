@@ -237,7 +237,7 @@ const handleDeleteInvoice = async () => {
     </div>
   )}
 
-  <div className="text-muted">{formatDateTime(order.createdAt)}</div>
+  {/* <div className="text-muted">{formatDateTime(order.createdAt)}</div> */}
             <div style={{ marginTop: 8 }}>
              <span className={`tag ${statusTag(order.payment.status)}`}>{order.payment.status.toUpperCase()}</span>{' '}
 <span className="tag tag-cyan">{getPaymentMethodLabel(order).toUpperCase()}</span>{' '}
@@ -294,7 +294,7 @@ const handleDeleteInvoice = async () => {
           {formatCurrency(item.price)}
           {item.priceOverridden && item.originalPrice && (
             <div className="text-muted" style={{ fontSize: 11, textDecoration: 'line-through' }}>
-              {formatCurrency(item.originalPrice)}
+              {/* {formatCurrency(item.originalPrice)} */}
             </div>
           )}
         </td>
