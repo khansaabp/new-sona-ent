@@ -5,6 +5,7 @@ const orderItemSchema = new mongoose.Schema(
     product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     name: { type: String, required: true },
     sku: { type: String, required: true },
+    serialNumbers: { type: [String], default: [] }, // optional, e.g. IMEI / device serials
     image: { type: String },
     quantity: { type: Number, required: true, min: 1 },
     price: { type: Number, required: true }, // unit price at time of sale (may be overridden)

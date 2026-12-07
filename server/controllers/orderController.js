@@ -2,6 +2,13 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const User = require('../models/User');
 
+// Accepts an array or a comma/newline-separated string; returns a clean, de-duplicated array
+const parseSerialNumbers = (input) => {
+  if (!input) return [];
+  const list = Array.isArray(input) ? input : String(input).split(/[,\n]+/);
+  return [...new Set(list.map((s) => String(s).trim()).filter(Boolean))];
+};
+
 // Generates a sequential-ish invoice number: INV-YYYYMMDD-XXXX
 const generateInvoiceNumber = async () => {
   const today = new Date();
@@ -55,6 +62,18 @@ let subtotal = 0;
     let taxAmount = 0;
     const orderItems = [];
     const isStaffOrAdmin = ['admin', 'staff'].includes(req.user.role);
+     // Check serial numbers for every line BEFORE the loop deducts stock,
+    // so a bad entry can't leave earlier items' stock half-deducted.
+    if (isStaffOrAdmin) {
+      for (const item of items) {
+        const count = parseSerialNumbers(item.serialNumbers).length;
+        if (count > Number(item.quantity)) {
+          return res.status(400).json({
+            message: `${count} serial numbers entered but the quantity is ${item.quantity}. Remove the extras or raise the quantity.`
+          });
+        }
+      }
+    }
 
     for (const item of items) {
       const product = await Product.findById(item.product);
@@ -89,6 +108,7 @@ let subtotal = 0;
         product: product._id,
         name: product.name,
         sku: product.sku,
+        serialNumbers: isStaffOrAdmin ? parseSerialNumbers(item.serialNumbers) : [],
         image: product.images?.[0] || '',
         quantity: item.quantity,
         price: finalPrice,
