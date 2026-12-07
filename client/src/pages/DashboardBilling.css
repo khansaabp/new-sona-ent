@@ -101,3 +101,8 @@
   border-color: var(--accent-amber);
   outline: none;
 }
+.serial-input {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}

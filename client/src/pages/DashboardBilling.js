@@ -73,7 +73,7 @@ const addToCart = (product) => {
           : i
       );
     }
-    return [...prev, { product, quantity: 1, customPrice: product.price }];
+     return [...prev, { product, quantity: 1, customPrice: product.price, serials: '' }];
   });
   setProductSearch('');
   setProductResults([]);
@@ -97,6 +97,14 @@ const resetPrice = (productId) => {
     prev.map(i => (i.product._id === productId ? { ...i, customPrice: i.product.price } : i))
   );
 };
+const updateSerials = (productId, serials) => {
+  setCartItems(prev =>
+    prev.map(i => (i.product._id === productId ? { ...i, serials } : i))
+  );
+};
+
+const countSerials = (s) =>
+  (s || '').split(/[,\n]+/).map(x => x.trim()).filter(Boolean).length;
   const removeItem = (productId) => {
     setCartItems(prev => prev.filter(i => i.product._id !== productId));
   };
@@ -123,7 +131,8 @@ const grandTotal = Math.max(0, subtotal - Number(discount || 0));
   items: cartItems.map(i => ({
     product: i.product._id,
     quantity: i.quantity,
-    overridePrice: i.customPrice !== i.product.price ? i.customPrice : undefined
+    overridePrice: i.customPrice !== i.product.price ? i.customPrice : undefined,
+     serialNumbers: i.serials || undefined
   })),
         payment: {
           method,
@@ -223,7 +232,7 @@ const grandTotal = Math.max(0, subtotal - Number(discount || 0));
             )}
 {cartItems.length > 0 && (
   <div className="billing-cart">
-    {cartItems.map(({ product, quantity, customPrice }) => {
+    {cartItems.map(({ product, quantity, customPrice,serials }) => {
       const priceChanged = customPrice !== product.price;
       return (
         <div className="billing-cart-item" key={product._id}>
@@ -253,6 +262,17 @@ const grandTotal = Math.max(0, subtotal - Number(discount || 0));
                 </>
               )}
             </div>
+            <input
+  className="input serial-input"
+  placeholder={quantity > 1 ? 'Serial numbers (optional, comma-separated)' : 'Serial number (optional)'}
+  value={serials || ''}
+  onChange={e => updateSerials(product._id, e.target.value)}
+/>
+{countSerials(serials) > quantity && (
+  <div className="text-muted" style={{ fontSize: 11, color: 'var(--accent-red)' }}>
+    {countSerials(serials)} serial numbers entered, but quantity is {quantity}
+  </div>
+)}
           </div>
           <div className="qty-stepper">
             <button onClick={() => updateQty(product._id, quantity - 1)}>−</button>

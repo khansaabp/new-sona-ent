@@ -288,7 +288,11 @@ const handleDeleteInvoice = async () => {
             </span>
           )}
         </td>
-        <td className="mono text-muted">{item.sku}</td>
+        <td className="mono text-muted">{item.sku}
+          {item.serialNumbers && item.serialNumbers.length > 0 && (
+    <div className="invoice__serials">S/N: {item.serialNumbers.join(', ')}</div>
+  )}
+        </td>
         <td className="mono">{item.quantity}</td>
         <td className="mono">
           {formatCurrency(item.price)}

@@ -195,5 +195,13 @@
   margin-bottom: 10px;
 }
 
+.invoice__serials {
+  margin-top: 2px;
+  max-width: 220px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: normal;
+  word-break: break-all;
+}
 
 /* (`.delete-modal-overlay` / `.delete-modal` classes already exist from the invoice-delete feature — reused here.) */
